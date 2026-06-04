@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Digital Clinic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <h1>Doctor Portal</h1>
+      <nav>
+        <button id="showHomeBtn" class="nav-button active">Home</button>
+        <button id="showPatientsBtn" class="nav-button">Patient Folder</button>
+        <button id="showAppointmentsBtn" class="nav-button">Appointments</button>
+        <button id="showNewVisitBtn" class="nav-button">New Visit</button>
+      </nav>
+      <div class="summary">
+        <p>Total patients: <span id="patientCount">0</span></p>
+        <p>Total medicines saved: <span id="medicineCount">0</span></p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section id="heroSection" class="panel visible hero-panel">
+        <div class="hero-banner">
+          <div>
+            <p class="eyebrow">Digital Doctor Workspace</p>
+            <h1>Manage patients, prescriptions, doses, and lab tests in one simple portal.</h1>
+            <p class="hero-copy">Fast patient registration, medicine reuse, visit history, and printable reports — all stored locally in your browser.</p>
+            <div class="hero-actions">
+              <button id="heroStartBtn" class="primary">Open Patient Folder</button>
+            </div>
+          </div>
+          <div class="hero-summary">
+            <div class="feature-card">
+              <h3>Patient folder</h3>
+              <p>Track all patient details, visits, reports, and history in one place.</p>
+            </div>
+            <div class="feature-card">
+              <h3>Saved medicines</h3>
+              <p>Store medicines once and reuse them during future prescriptions.</p>
+            </div>
+            <div class="feature-card">
+              <h3>Dose planner</h3>
+              <p>Add morning, afternoon, evening, and night instructions for each drug.</p>
+            </div>
+            <div class="feature-card">
+              <h3>Printable reports</h3>
+              <p>Export patient reports for visits and lab recommendations with one click.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="patientFolderSection" class="panel">
+        <div class="panel-header">
+          <h2>Patient Folder</h2>
+          <button id="newPatientBtn" class="primary">Add Patient</button>
+        </div>
+
+        <div class="search-row">
+          <input id="patientSearch" type="search" placeholder="Search patients by name" />
+        </div>
+
+        <ul id="patientList" class="patient-list"></ul>
+      </section>
+
+      <section id="appointmentsSection" class="panel">
+        <div class="panel-header">
+          <h2>Appointments & Follow-ups</h2>
+        </div>
+        <div class="form-grid">
+          <div class="card full-width">
+            <h3>Appointments for selected day</h3>
+            <label>Select date
+              <input id="appointmentDate" type="date" />
+            </label>
+            <ul id="appointmentList" class="patient-list"></ul>
+          </div>
+          <div class="card full-width">
+            <h3>All scheduled follow-ups</h3>
+            <ul id="followUpList" class="patient-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="newVisitSection" class="panel">
+        <div class="panel-header">
+          <h2>Create Patient File / Visit</h2>
+          <button id="resetVisitBtn" class="secondary">Clear Form</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="card">
+            <h3>Patient Details</h3>
+            <div class="form-grid two-columns">
+              <label>MR / Patient ID
+                <input id="patientId" type="text" placeholder="MRN or ID" />
+              </label>
+              <label>Age
+                <input id="patientAge" type="number" min="0" placeholder="Age" />
+              </label>
+              <label>Gender
+                <select id="patientGender">
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label>Weight
+                <input id="patientWeight" type="text" placeholder="kg" />
+              </label>
+              <label>Height
+                <input id="patientHeight" type="text" placeholder="cm" />
+              </label>
+              <label>Pulse
+                <input id="patientPulse" type="text" placeholder="bpm" />
+              </label>
+              <label>Temperature
+                <input id="patientTemp" type="text" placeholder="°C" />
+              </label>
+              <label>BP
+                <input id="patientBp" type="text" placeholder="e.g. 120/80" />
+              </label>
+              <label>O2 Saturation
+                <input id="patientO2" type="text" placeholder="%" />
+              </label>
+            </div>
+            <label>History / Notes
+              <textarea id="patientHistory" rows="4" placeholder="Patient history, chronic illnesses, previous reports"></textarea>
+            </label>
+            <label>Findings
+              <textarea id="patientFindings" rows="3" placeholder="Doctor findings for patient symptoms"></textarea>
+            </label>
+          </div>
+
+          <div id="existingPatientPanel" class="card full-width hidden">
+            <h3>Patient previously visited</h3>
+            <p><strong>Name:</strong> <span id="existingPatientName"></span></p>
+            <p><strong>Previous visits:</strong> <span id="existingPatientVisits"></span></p>
+            <p>Open the previous report while creating this new visit.</p>
+            <button id="openPreviousReportsBtn" class="secondary">Open Previous Reports</button>
+          </div>
+
+          <div class="card">
+            <h3>Prescribe Medicines</h3>
+            <label>Search / Add medicine
+              <input id="medicineInput" type="text" placeholder="Type medicine name" autocomplete="off" />
+            </label>
+            <div id="medicineMatchList" class="match-list"></div>
+            <div class="inline-row">
+              <button id="saveMedicineBtn" class="primary">Save Medicine</button>
+              <button id="addMedicineBtn" class="secondary">Add to Prescription</button>
+            </div>
+            <label>Search saved medicines
+              <input id="medicineSearch" type="search" placeholder="Filter saved medicines" />
+            </label>
+            <div class="medicine-suggestions">
+              <h4>Saved medicines</h4>
+              <div id="medicineTags" class="tag-list"></div>
+            </div>
+            <div class="prescription-list card-sm">
+              <h4>Prescription</h4>
+              <ul id="prescriptionList"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="inline-row" style="justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h3>Dosing Schedule</h3>
+              <button id="resetDoseFormBtn" type="button" class="secondary">Reset Dose Form</button>
+            </div>
+            <label>Choose prescribed medicine
+              <select id="doseMedicineSelect"></select>
+            </label>
+            <label>Morning dose
+              <input id="doseMorning" type="text" placeholder="e.g. 1 tablet" />
+            </label>
+            <label>Afternoon dose
+              <input id="doseAfternoon" type="text" placeholder="e.g. 1 tablet" />
+            </label>
+            <label>Evening dose
+              <input id="doseEvening" type="text" placeholder="e.g. 1 tablet" />
+            </label>
+            <label>Night dose
+              <input id="doseNight" type="text" placeholder="e.g. 1 tablet" />
+            </label>
+            <label>Meal timing
+              <select id="doseMealTiming">
+                <option value="">Select timing</option>
+                <option value="Before meal">Before meal</option>
+                <option value="After meal">After meal</option>
+                <option value="With food">With food</option>
+                <option value="Empty stomach">Empty stomach</option>
+              </select>
+            </label>
+            <label>Instructions
+              <input id="doseInstructions" type="text" placeholder="e.g. take with water" />
+            </label>
+            <div class="inline-row" style="margin-bottom: 16px; gap: 12px;">
+              <button id="saveDoseBtn" class="primary">Save Dose Plan</button>
+            </div>
+            <label>Search saved doses
+              <input id="doseSearch" type="search" placeholder="Search saved dose plans" />
+            </label>
+            <div class="dose-output card-sm">
+              <h4>Saved Doses</h4>
+              <ul id="doseList"></ul>
+            </div>
+          </div>
+
+          <div class="card full-width">
+            <h3>Lab Test Suggestions</h3>
+            <label>Suggested tests
+              <textarea id="testSuggestions" rows="3" placeholder="e.g. CBC, Lipid Profile, X-ray"></textarea>
+            </label>
+            <div class="follow-up-row">
+              <label>Follow-up required
+                <select id="followUpRequired">
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                </select>
+              </label>
+              <label>Follow-up date
+                <input id="followUpDate" type="date" />
+              </label>
+            </div>
+            <label>Follow-up time
+              <input id="followUpTime" type="time" />
+            </label>
+            <label>Quick follow-up presets
+              <select id="followUpPreset">
+                <option value="">Choose interval</option>
+                <option value="14">2 weeks</option>
+                <option value="21">3 weeks</option>
+                <option value="30">1 month</option>
+              </select>
+            </label>
+            <button id="saveVisitBtn" class="primary full-width">Save Patient Visit</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="patientModal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Patient Details</h2>
+      <div id="modalDetails"></div>
+      <div class="modal-actions">
+        <button id="exportReportBtn" class="secondary">Export Report</button>
+        <button id="closeModalBtn" class="primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printArea" class="print-area"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
