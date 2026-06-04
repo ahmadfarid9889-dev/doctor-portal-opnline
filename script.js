@@ -5,6 +5,29 @@ const state = {
   dosePlans: [],
 };
 
+function loadState() {
+  const saved = localStorage.getItem('doctorPortalState');
+  if (!saved) {
+    return { patients: [], medicines: [] };
+  }
+  try {
+    const parsed = JSON.parse(saved);
+    return {
+      patients: Array.isArray(parsed.patients) ? parsed.patients : [],
+      medicines: Array.isArray(parsed.medicines) ? parsed.medicines : [],
+    };
+  } catch {
+    return { patients: [], medicines: [] };
+  }
+}
+
+function saveState() {
+  localStorage.setItem('doctorPortalState', JSON.stringify({
+    patients: state.patients,
+    medicines: state.medicines,
+  }));
+}
+
 const elements = {
   patientList: document.getElementById('patientList'),
   patientCount: document.getElementById('patientCount'),
@@ -72,19 +95,16 @@ const elements = {
   closeModalBtn: document.getElementById('closeModalBtn'),
 };
 
-function loadState() {
-  const saved = localStorage.getItem('doctorPortalState');
-  if (saved) {
-    Object.assign(state, JSON.parse(saved));
-  }
-}
-
-function saveState() {
-  localStorage.setItem('doctorPortalState', JSON.stringify(state));
-}
-
-function generatePatientId() {
-  return `patient-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+function loadAppData() {
+  const saved = loadState();
+  state.patients = saved.patients;
+  state.medicines = saved.medicines;
+  renderPatients(elements.patientSearch.value);
+  renderMedicines();
+  renderDoseList();
+  renderPrescription();
+  renderAppointments(elements.appointmentDate.value);
+  renderFollowUps();
 }
 
 function createPatientCard(patient) {
@@ -121,13 +141,8 @@ function renderPatients(filter = '') {
 
 function deleteMedicine(name) {
   state.medicines = state.medicines.filter((medicine) => medicine !== name);
-  state.dosePlans = state.dosePlans.filter((plan) => plan.medicine !== name);
-  state.prescriptions = state.prescriptions.filter((item) => item.medicine !== name);
-  renderMedicines();
-  renderPrescription();
-  renderDoseList();
-  renderDoseMedicineOptions();
   saveState();
+  renderMedicines();
 }
 
 function renderMedicines() {
@@ -177,7 +192,6 @@ function deletePrescriptionItem(name) {
 function deleteDosePlan(name) {
   state.dosePlans = state.dosePlans.filter((plan) => plan.medicine !== name);
   renderDoseList();
-  saveState();
 }
 
 function renderPrescription() {
@@ -285,36 +299,16 @@ function updateExistingPatientPanel() {
   elements.existingPatientPanel.classList.remove('hidden');
   elements.openPreviousReportsBtn.onclick = () => showPatientModal(patient);
 
-  if (!elements.patientId.value) {
-    elements.patientId.value = patient.mrn || '';
-  }
-  if (!elements.patientAge.value) {
-    elements.patientAge.value = patient.age || '';
-  }
-  if (!elements.patientGender.value) {
-    elements.patientGender.value = patient.gender || '';
-  }
-  if (!elements.patientWeight.value) {
-    elements.patientWeight.value = patient.weight || '';
-  }
-  if (!elements.patientHeight.value) {
-    elements.patientHeight.value = patient.height || '';
-  }
-  if (!elements.patientPulse.value) {
-    elements.patientPulse.value = patient.pulse || '';
-  }
-  if (!elements.patientTemp.value) {
-    elements.patientTemp.value = patient.temperature || '';
-  }
-  if (!elements.patientBp.value) {
-    elements.patientBp.value = patient.bp || '';
-  }
-  if (!elements.patientO2.value) {
-    elements.patientO2.value = patient.oxygen || '';
-  }
-  if (!elements.patientHistory.value) {
-    elements.patientHistory.value = patient.history;
-  }
+  if (!elements.patientId.value) elements.patientId.value = patient.mrn || '';
+  if (!elements.patientAge.value) elements.patientAge.value = patient.age || '';
+  if (!elements.patientGender.value) elements.patientGender.value = patient.gender || '';
+  if (!elements.patientWeight.value) elements.patientWeight.value = patient.weight || '';
+  if (!elements.patientHeight.value) elements.patientHeight.value = patient.height || '';
+  if (!elements.patientPulse.value) elements.patientPulse.value = patient.pulse || '';
+  if (!elements.patientTemp.value) elements.patientTemp.value = patient.temperature || '';
+  if (!elements.patientBp.value) elements.patientBp.value = patient.bp || '';
+  if (!elements.patientO2.value) elements.patientO2.value = patient.oxygen || '';
+  if (!elements.patientHistory.value) elements.patientHistory.value = patient.history || '';
 }
 
 function renderMedicineMatches() {
@@ -347,15 +341,16 @@ function renderMedicineMatches() {
 let currentModalPatient = null;
 
 function deletePatientVisit(patientId, visitIndex) {
-  const patient = state.patients.find((item) => item.id === patientId);
-  if (!patient) return;
   const confirmed = confirm('Delete this previous visit report?');
   if (!confirmed) return;
+  const patient = state.patients.find((item) => item.id === patientId);
+  if (!patient) return;
   patient.visits.splice(visitIndex, 1);
   saveState();
-  renderPatients(elements.patientSearch.value);
+  loadAppData();
   if (currentModalPatient && currentModalPatient.id === patientId) {
-    showPatientModal(patient);
+    currentModalPatient = null;
+    closePatientModal();
   }
 }
 
@@ -376,9 +371,7 @@ function showPatientModal(patient) {
           <p><strong>Reports:</strong> ${visit.tests || 'None'}</p>
           <p><strong>Follow-up:</strong> ${visit.followUpRequired === 'Yes' ? visit.followUpDate || 'Date not set' : 'No follow-up'}</p>
           <p><strong>Prescription:</strong></p>
-          <ul>${visit.prescription
-            .map((item) => `<li>${item.medicine} — ${item.note || 'No note'}</li>`)
-            .join('')}</ul>
+          <ul>${visit.prescription.map((item) => `<li>${item.medicine} — ${item.note || 'No note'}</li>`).join('')}</ul>
           <p><strong>Schedule:</strong></p>
           <ul>${doses || '<li>No dosing schedule</li>'}</ul>
         </div>
@@ -425,21 +418,15 @@ function preparePrintArea(patient) {
         <p><strong>Suggested lab tests:</strong> ${latestVisit.tests || 'None'}</p>
         <p><strong>Follow-up:</strong> ${latestVisit.followUpRequired === 'Yes' ? `${latestVisit.followUpDate || 'Date not set'}${latestVisit.followUpTime ? ' at ' + latestVisit.followUpTime : ''}` : 'No follow-up'}</p>
         <h3>Prescription</h3>
-        <ul>${latestVisit.prescription
-          .map((item) => `<li>${item.medicine} — ${item.note || 'No note'}</li>`)
-          .join('')}</ul>
+        <ul>${latestVisit.prescription.map((item) => `<li>${item.medicine} — ${item.note || 'No note'}</li>`).join('')}</ul>
         <h3>Schedule</h3>
-        <ul>${(latestVisit.dosePlans || [])
-          .map((plan) => `<li>${plan.medicine}: Morning ${plan.morning || '-'}, Afternoon ${plan.afternoon || '-'}, Evening ${plan.evening || '-'}, Night ${plan.night || '-'} (${plan.mealTiming || 'No timing'}) ${plan.instructions ? '- ' + plan.instructions : ''}</li>`)
-          .join('') || '<li>No dosing schedule</li>'}</ul>
+        <ul>${(latestVisit.dosePlans || []).map((plan) => `<li>${plan.medicine}: Morning ${plan.morning || '-'}, Afternoon ${plan.afternoon || '-'}, Evening ${plan.evening || '-'}, Night ${plan.night || '-'} (${plan.mealTiming || 'No timing'}) ${plan.instructions ? '- ' + plan.instructions : ''}</li>`).join('') || '<li>No dosing schedule</li>'}</ul>
       </section>
     `
     : `<section class="print-section"><h2>No visit data available</h2></section>`;
 
   const previousVisitsHtml = previousVisits.length
-    ? previousVisits
-        .map(
-          (visit, index) => `
+    ? previousVisits.map((visit, index) => `
       <section class="print-section">
         <h2>Previous Visit ${index + 1}</h2>
         <p><strong>Date:</strong> ${new Date(visit.date).toLocaleString()}</p>
@@ -447,17 +434,11 @@ function preparePrintArea(patient) {
         <p><strong>Suggested lab tests:</strong> ${visit.tests || 'None'}</p>
         <p><strong>Follow-up:</strong> ${visit.followUpRequired === 'Yes' ? `${visit.followUpDate || 'Date not set'}${visit.followUpTime ? ' at ' + visit.followUpTime : ''}` : 'No follow-up'}</p>
         <h3>Prescription</h3>
-        <ul>${visit.prescription
-          .map((item) => `<li>${item.medicine} — ${item.note || 'No note'}</li>`)
-          .join('')}</ul>
+        <ul>${visit.prescription.map((item) => `<li>${item.medicine} — ${item.note || 'No note'}</li>`).join('')}</ul>
         <h3>Schedule</h3>
-        <ul>${(visit.dosePlans || [])
-          .map((plan) => `<li>${plan.medicine}: Morning ${plan.morning || '-'}, Afternoon ${plan.afternoon || '-'}, Evening ${plan.evening || '-'}, Night ${plan.night || '-'} (${plan.mealTiming || 'No timing'}) ${plan.instructions ? '- ' + plan.instructions : ''}</li>`)
-          .join('') || '<li>No dosing schedule</li>'}</ul>
+        <ul>${(visit.dosePlans || []).map((plan) => `<li>${plan.medicine}: Morning ${plan.morning || '-'}, Afternoon ${plan.afternoon || '-'}, Evening ${plan.evening || '-'}, Night ${plan.night || '-'} (${plan.mealTiming || 'No timing'}) ${plan.instructions ? '- ' + plan.instructions : ''}</li>`).join('') || '<li>No dosing schedule</li>'}</ul>
       </section>
-    `,
-        )
-        .join('')
+    `).join('')
     : `<section class="print-section"><p>No previous visits.</p></section>`;
 
   elements.printArea.innerHTML = `
@@ -549,10 +530,11 @@ function saveMedicine() {
   if (!medicine) return;
   if (!state.medicines.includes(medicine)) {
     state.medicines.push(medicine);
-    state.medicines.sort();
+    state.medicines.sort((a, b) => a.localeCompare(b));
+    saveState();
   }
+  elements.medicineInput.value = '';
   renderMedicines();
-  saveState();
 }
 
 function addPrescription() {
@@ -584,7 +566,6 @@ function saveDosePlan() {
     state.dosePlans.unshift(plan);
   }
   renderDoseList();
-  saveState();
   resetDoseForm();
 }
 
@@ -659,10 +640,8 @@ function saveVisit() {
     return;
   }
 
-  const existingPatient = state.patients.find((item) => item.name.toLowerCase() === name.toLowerCase());
-  const patient = existingPatient || {
+  const patient = {
     name,
-    id: generatePatientId(),
     mrn: elements.patientId.value.trim(),
     age: elements.patientAge.value.trim(),
     gender: elements.patientGender.value,
@@ -673,54 +652,53 @@ function saveVisit() {
     bp: elements.patientBp.value.trim(),
     oxygen: elements.patientO2.value.trim(),
     history: elements.patientHistory.value.trim(),
-    visits: [],
   };
-
-  patient.mrn = elements.patientId.value.trim();
-  patient.age = elements.patientAge.value.trim();
-  patient.gender = elements.patientGender.value;
-  patient.weight = elements.patientWeight.value.trim();
-  patient.height = elements.patientHeight.value.trim();
-  patient.pulse = elements.patientPulse.value.trim();
-  patient.temperature = elements.patientTemp.value.trim();
-  patient.bp = elements.patientBp.value.trim();
-  patient.oxygen = elements.patientO2.value.trim();
-  patient.history = elements.patientHistory.value.trim();
 
   const visit = {
     date: new Date().toISOString(),
     findings: elements.patientFindings.value.trim(),
-    prescription: [...state.prescriptions],
     tests: elements.testSuggestions.value.trim(),
     followUpRequired: elements.followUpRequired.value,
     followUpDate: elements.followUpDate.value,
     followUpTime: elements.followUpTime.value,
-    dosePlans: state.dosePlans.map((plan) => ({ ...plan })),
+    prescription: [...state.prescriptions],
+    dosePlans: [...state.dosePlans],
   };
-  patient.visits.unshift(visit);
 
-  state.prescriptions.forEach((item) => {
-    if (item.medicine && !state.medicines.includes(item.medicine)) {
-      state.medicines.push(item.medicine);
-    }
-  });
-  state.medicines.sort();
-  renderMedicines();
-
-  if (!existingPatient) {
-    state.patients.push(patient);
+  const existing = findExistingPatient(name);
+  let patientEntry;
+  if (existing) {
+    existing.name = patient.name;
+    existing.mrn = patient.mrn;
+    existing.age = patient.age;
+    existing.gender = patient.gender;
+    existing.weight = patient.weight;
+    existing.height = patient.height;
+    existing.pulse = patient.pulse;
+    existing.temperature = patient.temperature;
+    existing.bp = patient.bp;
+    existing.oxygen = patient.oxygen;
+    existing.history = patient.history;
+    existing.visits = existing.visits || [];
+    patientEntry = existing;
+  } else {
+    patientEntry = {
+      id: patient.mrn || `patient-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      ...patient,
+      visits: [],
+    };
+    state.patients.unshift(patientEntry);
   }
 
+  patientEntry.visits.unshift(visit);
   saveState();
-  renderPatients(elements.patientSearch.value);
-  renderAppointments(elements.appointmentDate.value);
-  renderFollowUps();
+  loadAppData();
   resetForm();
   alert('Patient visit saved. The patient folder and history are updated.');
 }
 
 function initialize() {
-  loadState();
+  loadAppData();
   renderPatients();
   renderMedicines();
   renderMedicineMatches();
