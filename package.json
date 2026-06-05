@@ -2,7 +2,7 @@
   "name": "doctor-portal-opnline",
   "version": "1.0.0",
   "description": "Full-stack doctor portal with Express and SQLite",
-  "main": "server.js",
+  "main": "electron-main.js",
   "scripts": {
     "start": "node server.js",
     "electron": "electron .",
