@@ -162,8 +162,8 @@
             </label>
             <div id="medicineMatchList" class="match-list"></div>
             <div class="inline-row">
-              <button id="saveMedicineBtn" type="button" class="primary">Save Medicine</button>
-              <button id="addMedicineBtn" type="button" class="secondary">Add to Prescription</button>
+              <button id="saveMedicineBtn" type="button" class="primary" onclick="saveMedicine()">Save Medicine</button>
+              <button id="addMedicineBtn" type="button" class="secondary" onclick="addPrescription()">Add to Prescription</button>
             </div>
             <label>Search saved medicines
               <input id="medicineSearch" type="search" placeholder="Filter saved medicines" />
@@ -211,7 +211,7 @@
               <input id="doseInstructions" type="text" placeholder="e.g. take with water" />
             </label>
             <div class="inline-row" style="margin-bottom: 16px; gap: 12px;">
-              <button id="saveDoseBtn" type="button" class="primary">Save Dose Plan</button>
+              <button id="saveDoseBtn" type="button" class="primary" onclick="saveDosePlan()">Save Dose Plan</button>
             </div>
             <label>Search saved doses
               <input id="doseSearch" type="search" placeholder="Search saved dose plans" />
@@ -249,7 +249,7 @@
                 <option value="30">1 month</option>
               </select>
             </label>
-            <button id="saveVisitBtn" type="button" class="primary full-width">Save Patient Visit</button>
+            <button id="saveVisitBtn" type="button" class="primary full-width" onclick="saveVisit()">Save Patient Visit</button>
           </div>
         </div>
       </section>
