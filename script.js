@@ -93,6 +93,7 @@ const elements = {
   exportReportBtn: document.getElementById('exportReportBtn'),
   printArea: document.getElementById('printArea'),
   closeModalBtn: document.getElementById('closeModalBtn'),
+  installBtn: document.getElementById('installBtn'),
 };
 
 function loadAppData() {
@@ -754,6 +755,30 @@ function initialize() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch((error) => {
       console.warn('Service worker registration failed:', error);
+    });
+  }
+
+  // PWA install prompt handling
+  let deferredPrompt = null;
+  if (elements.installBtn) {
+    elements.installBtn.style.display = 'none';
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      elements.installBtn.style.display = 'inline-block';
+    });
+
+    elements.installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        console.log('PWA install accepted');
+      } else {
+        console.log('PWA install dismissed');
+      }
+      deferredPrompt = null;
+      elements.installBtn.style.display = 'none';
     });
   }
 }
