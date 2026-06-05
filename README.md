@@ -47,3 +47,31 @@ This app can also be published as a static Netlify site using browser localStora
 4. Deploy the site.
 
 If you want the full backend version, keep `server.js` for local use or deploy the backend separately on a Node host.
+
+## Run as a desktop application (Electron)
+
+This repository can be run as a native desktop app using Electron.
+
+1. Install dev dependencies:
+
+```bash
+cd /Users/muhammadahmad/doctor-portal
+npm install --save-dev electron electron-packager
+```
+
+2. Run the app in a desktop window:
+
+```bash
+npm run electron
+```
+
+3. Package for macOS (Apple Silicon):
+
+```bash
+npm run package:darwin
+```
+
+The packaged app appears in the `dist` folder.
+
+If you prefer a mobile native wrapper (Android/iOS), use Capacitor and I can scaffold that as well.
+
