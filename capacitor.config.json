@@ -1,6 +1,6 @@
 {
   "appId": "com.doctorportal.app",
-  "appName": "DoctorPortal",
-  "webDir": "./",
+  "appName": "Doctor Portal",
+  "webDir": ".",
   "bundledWebRuntime": false
 }
