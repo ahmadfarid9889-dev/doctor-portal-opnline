@@ -529,11 +529,29 @@ function resetDoseForm() {
 function saveMedicine() {
   const medicine = elements.medicineInput.value.trim();
   if (!medicine) return;
-  if (!state.medicines.includes(medicine)) {
-    state.medicines.push(medicine);
-    state.medicines.sort((a, b) => a.localeCompare(b));
-    saveState();
+
+  // Load existing from localStorage as the source-of-truth and merge
+  let stored = { patients: [], medicines: [] };
+  try {
+    const raw = localStorage.getItem('doctorPortalState');
+    if (raw) stored = JSON.parse(raw);
+  } catch (e) {
+    // ignore parse errors
   }
+
+  if (!Array.isArray(stored.medicines)) stored.medicines = [];
+  if (!stored.medicines.includes(medicine)) {
+    stored.medicines.push(medicine);
+    stored.medicines.sort((a, b) => a.localeCompare(b));
+    // Persist updated list
+    try { localStorage.setItem('doctorPortalState', JSON.stringify({ patients: stored.patients || [], medicines: stored.medicines })); } catch (e) {}
+  }
+
+  // Keep in-memory state in sync if available
+  try {
+    if (typeof state !== 'undefined') state.medicines = Array.isArray(stored.medicines) ? stored.medicines : [];
+  } catch (e) {}
+
   elements.medicineInput.value = '';
   renderMedicines();
 }
